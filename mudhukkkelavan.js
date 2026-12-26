@@ -1,43 +1,80 @@
-// CURSOR
 const cursor = document.querySelector(".cursor");
+const menuToggle = document.querySelector(".menu-toggle");
+const navLinks = document.querySelector(".nav-links");
 
-document.addEventListener("mousemove", e => {
-  cursor.style.left = e.clientX + "px";
-  cursor.style.top = e.clientY + "px";
+if (window.matchMedia("(pointer: fine)").matches) {
+  document.addEventListener("mousemove", (event) => {
+    cursor.style.transform = `translate(${event.clientX - 7}px, ${event.clientY - 7}px)`;
+  });
+
+  document.querySelectorAll("a, button").forEach((element) => {
+    element.addEventListener("mouseenter", () => cursor.classList.add("cursor--active"));
+    element.addEventListener("mouseleave", () => cursor.classList.remove("cursor--active"));
+  });
+}
+
+menuToggle.addEventListener("click", () => {
+  const isOpen = menuToggle.getAttribute("aria-expanded") === "true";
+  menuToggle.setAttribute("aria-expanded", String(!isOpen));
+  menuToggle.setAttribute("aria-label", isOpen ? "Open navigation" : "Close navigation");
+  navLinks.classList.toggle("is-open");
 });
 
-// TYPING
-const words = ["Film Director","Editor","Designer"];
-let i=0,j=0,del=false;
-
-function type(){
-  let w = words[i];
-  j = del ? j-1 : j+1;
-  document.getElementById("typing").textContent = w.slice(0,j);
-
-  if(j===w.length){ del=true; setTimeout(type,1000); return;}
-  if(j===0){ del=false; i=(i+1)%words.length;}
-
-  setTimeout(type, del?60:100);
-}
-type();
-
-// BLOBS
-gsap.to(".b1",{x:100,y:80,duration:5,repeat:-1,yoyo:true});
-gsap.to(".b2",{x:-120,y:-60,duration:6,repeat:-1,yoyo:true});
-gsap.to(".b3",{x:80,y:-100,duration:7,repeat:-1,yoyo:true});
-
-// PARALLAX
-gsap.registerPlugin(ScrollTrigger);
-
-document.querySelectorAll(".poster").forEach((el,i)=>{
-  gsap.to(el,{
-    y: i%2===0?-180:180,
-    scrollTrigger:{
-      trigger:"#posters",
-      start:"top bottom",
-      end:"bottom top",
-      scrub:1.5
-    }
+navLinks.querySelectorAll("a").forEach((link) => {
+  link.addEventListener("click", () => {
+    menuToggle.setAttribute("aria-expanded", "false");
+    menuToggle.setAttribute("aria-label", "Open navigation");
+    navLinks.classList.remove("is-open");
   });
 });
+
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach((entry) => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add("is-visible");
+      observer.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.12 });
+
+document.querySelectorAll(".reveal").forEach((element) => observer.observe(element));
+document.getElementById("year").textContent = new Date().getFullYear();
+
+const typingElement = document.getElementById("typing");
+const roles = [
+  "Film Director",
+  "Actor",
+  "Cinematographer",
+  "Lyricist"
+];
+
+let roleIndex = 0;
+let characterIndex = 0;
+let isDeleting = false;
+
+function typeRole() {
+  const currentRole = roles[roleIndex];
+
+  if (isDeleting) {
+    characterIndex -= 1;
+  } else {
+    characterIndex += 1;
+  }
+
+  typingElement.textContent = currentRole.slice(0, characterIndex);
+
+  let delay = isDeleting ? 55 : 100;
+
+  if (!isDeleting && characterIndex === currentRole.length) {
+    isDeleting = true;
+    delay = 1300;
+  } else if (isDeleting && characterIndex === 0) {
+    isDeleting = false;
+    roleIndex = (roleIndex + 1) % roles.length;
+    delay = 350;
+  }
+
+  window.setTimeout(typeRole, delay);
+}
+
+typeRole();
